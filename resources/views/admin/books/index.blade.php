@@ -32,7 +32,8 @@
                 <td class="p-3">{{ $book->kode_buku }}</td>
                 <td class="p-3">{{ $book->judul }}</td>
                 <td class="p-3">{{ $book->jenis }} @if($book->kelas) / {{ implode(', ', (array)$book->kelas) }} @endif</td>
-                <td class="p-3">{{ $book->stok_tersedia }} / {{ $book->stok_total }}</td>
+                @php $dipinjam = ($book->stok_total ?? 0) - ($book->stok_tersedia ?? 0); @endphp
+                <td class="p-3">{{ $book->stok_tersedia }} / {{ $book->stok_total }} <br><small class="text-gray-500">Dipinjam: {{ $dipinjam }}</small></td>
                 <td class="p-3">
                     <a href="{{ route('admin.books.edit', $book) }}" class="text-blue-600 mr-2">Edit</a>
                     <form method="POST" action="{{ route('admin.books.destroy', $book) }}" class="inline-block" onsubmit="return confirm('Hapus buku ini?');">

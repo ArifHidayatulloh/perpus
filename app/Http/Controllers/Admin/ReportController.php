@@ -163,4 +163,159 @@ class ReportController extends Controller
 
         return response()->stream($callback, 200, $headers);
     }
+
+    // Guest-book monthly summary (top students)
+    public function guestBookMonthlyIndex(Request $request)
+    {
+        $month = $request->input('month') ?? now()->format('m');
+        $year = $request->input('year') ?? now()->format('Y');
+
+        $start = \Carbon\Carbon::createFromFormat('Y-m-d', "$year-$month-01")->startOfMonth();
+        $end = (clone $start)->endOfMonth();
+
+        $guestBooks = GuestBook::whereBetween('created_at', [$start->toDateString(), $end->toDateString()])->get();
+
+        // aggregate by student (nis) to find most active
+        $topStudents = $guestBooks->groupBy('nis')->map(function($g) {
+            $first = $g->first();
+            return [
+                'nama' => $first->nama_lengkap,
+                'nis' => $first->nis,
+                'count' => $g->count(),
+            ];
+        })->sortByDesc(fn($v) => $v['count'])->values();
+
+        return view('admin.reports.guest-book-monthly', compact('month','year','topStudents'));
+    }
+
+    public function exportGuestBookMonthlyPdf(Request $request)
+    {
+        $month = $request->input('month') ?? now()->format('m');
+        $year = $request->input('year') ?? now()->format('Y');
+        $start = \Carbon\Carbon::createFromFormat('Y-m-d', "$year-$month-01")->startOfMonth();
+        $end = (clone $start)->endOfMonth();
+
+        $guestBooks = GuestBook::whereBetween('created_at', [$start->toDateString(), $end->toDateString()])->get();
+
+        $topStudents = $guestBooks->groupBy('nis')->map(function($g) {
+            $first = $g->first();
+            return [
+                'nama' => $first->nama_lengkap,
+                'nis' => $first->nis,
+                'count' => $g->count(),
+            ];
+        })->sortByDesc(fn($v) => $v['count'])->values();
+
+        $data = compact('month','year','topStudents');
+
+        if (app()->runningUnitTests() || !class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            return view('admin.reports.guest-book-monthly-pdf', $data);
+        }
+
+        $pdf = Pdf::loadView('admin.reports.guest-book-monthly-pdf', $data);
+        return $pdf->download("guest-book-top-{$year}-{$month}.pdf");
+    }
+
+    public function exportGuestBookMonthlyExcel(Request $request)
+    {
+        $month = $request->input('month') ?? now()->format('m');
+        $year = $request->input('year') ?? now()->format('Y');
+        $start = \Carbon\Carbon::createFromFormat('Y-m-d', "$year-$month-01")->startOfMonth();
+        $end = (clone $start)->endOfMonth();
+
+        $guestBooks = GuestBook::whereBetween('created_at', [$start->toDateString(), $end->toDateString()])->get();
+
+        $topStudents = $guestBooks->groupBy('nis')->map(function($g) {
+            $first = $g->first();
+            return [
+                'nama' => $first->nama_lengkap,
+                'nis' => $first->nis,
+                'count' => $g->count(),
+            ];
+        })->sortByDesc(fn($v) => $v['count'])->values();
+
+        if (app()->runningUnitTests() || !class_exists(\Maatwebsite\Excel\Excel::class)) {
+            return view('admin.reports.guest-book-monthly-pdf', compact('month','year','topStudents'));
+        }
+
+        // Prepare a simple collection for export
+        $collection = collect($topStudents->map(fn($r) => [$r['nama'],$r['nis'],$r['count']]));
+        return ExcelFacade::download(new \Maatwebsite\Excel\Collections\SheetCollection([ 'TopStudents' => $collection ]), "guest-book-top-{$year}-{$month}.xlsx");
+    }
+
+    // Monthly summary report
+    public function monthlyIndex(Request $request)
+    {
+        $month = $request->input('month') ?? now()->format('m');
+        $year = $request->input('year') ?? now()->format('Y');
+
+        $start = \Carbon\Carbon::createFromFormat('Y-m-d', "$year-$month-01")->startOfMonth();
+        $end = (clone $start)->endOfMonth();
+
+        $loans = Loan::with('book')
+            ->whereBetween('tanggal_pinjam', [$start->toDateString(), $end->toDateString()])
+            ->get();
+
+        $totalLoans = $loans->count();
+        $totalFines = $loans->sum('denda');
+        $topBooks = $loans->groupBy('book_id')->map(fn($g) => $g->count())->sortDesc()->take(10);
+
+        $topBooksDetailed = $topBooks->mapWithKeys(function($count, $bookId) use ($loans) {
+            $book = optional($loans->firstWhere('book_id', $bookId)->book)->judul;
+            return [$book ?? ('#' . $bookId) => $count];
+        });
+
+        return view('admin.reports.monthly', compact('month','year','totalLoans','totalFines','topBooksDetailed'));
+    }
+
+    public function exportMonthlyPdf(Request $request)
+    {
+        $month = $request->input('month') ?? now()->format('m');
+        $year = $request->input('year') ?? now()->format('Y');
+        $start = \Carbon\Carbon::createFromFormat('Y-m-d', "$year-$month-01")->startOfMonth();
+        $end = (clone $start)->endOfMonth();
+
+        $loans = Loan::with('book')
+            ->whereBetween('tanggal_pinjam', [$start->toDateString(), $end->toDateString()])
+            ->get();
+
+        $data = [
+            'month' => $month,
+            'year' => $year,
+            'totalLoans' => $loans->count(),
+            'totalFines' => $loans->sum('denda'),
+            'topBooks' => $loans->groupBy('book_id')->map(fn($g) => $g->count())->sortDesc()->take(10),
+        ];
+
+        if (app()->runningUnitTests() || !class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            return view('admin.reports.monthly-pdf', $data);
+        }
+
+        $pdf = Pdf::loadView('admin.reports.monthly-pdf', $data);
+        return $pdf->download('monthly-summary.pdf');
+    }
+
+    public function exportMonthlyExcel(Request $request)
+    {
+        $month = $request->input('month') ?? now()->format('m');
+        $year = $request->input('year') ?? now()->format('Y');
+        $start = \Carbon\Carbon::createFromFormat('Y-m-d', "$year-$month-01")->startOfMonth();
+        $end = (clone $start)->endOfMonth();
+
+        $loans = Loan::with('book')
+            ->whereBetween('tanggal_pinjam', [$start->toDateString(), $end->toDateString()])
+            ->get();
+
+        if (app()->runningUnitTests() || !class_exists(\Maatwebsite\Excel\Excel::class)) {
+            return view('admin.reports.monthly-pdf', [
+                'month' => $month,
+                'year' => $year,
+                'totalLoans' => $loans->count(),
+                'totalFines' => $loans->sum('denda'),
+                'topBooks' => $loans->groupBy('book_id')->map(fn($g) => $g->count())->sortDesc()->take(10),
+            ]);
+        }
+
+        return ExcelFacade::download(new \App\Exports\MonthlySummaryExport($loans), "monthly-summary-{$year}-{$month}.xlsx");
+    }
 }

@@ -62,5 +62,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/reports/guest-book/pdf', [\App\Http\Controllers\Admin\ReportController::class, 'exportGuestBookPdf'])->name('reports.guest-book.pdf');
         Route::get('/reports/guest-book/excel', [\App\Http\Controllers\Admin\ReportController::class, 'exportGuestBookExcel'])->name('reports.guest-book.excel');
         Route::get('/reports/guest-book/csv', [\App\Http\Controllers\Admin\ReportController::class, 'exportGuestBookCsv'])->name('reports.guest-book.csv');
+        Route::get('/reports/guest-book/monthly', [\App\Http\Controllers\Admin\ReportController::class, 'guestBookMonthlyIndex'])->name('reports.guest-book.monthly');
+        Route::get('/reports/guest-book/monthly/pdf', [\App\Http\Controllers\Admin\ReportController::class, 'exportGuestBookMonthlyPdf'])->name('reports.guest-book.monthly.pdf');
+        Route::get('/reports/guest-book/monthly/excel', [\App\Http\Controllers\Admin\ReportController::class, 'exportGuestBookMonthlyExcel'])->name('reports.guest-book.monthly.excel');
+        Route::get('/reports/monthly', [\App\Http\Controllers\Admin\ReportController::class, 'monthlyIndex'])->name('reports.monthly');
+        Route::get('/reports/monthly/pdf', [\App\Http\Controllers\Admin\ReportController::class, 'exportMonthlyPdf'])->name('reports.monthly.pdf');
+        Route::get('/reports/monthly/excel', [\App\Http\Controllers\Admin\ReportController::class, 'exportMonthlyExcel'])->name('reports.monthly.excel');
     });
 });

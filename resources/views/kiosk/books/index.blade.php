@@ -29,7 +29,8 @@
             <div class="border p-4 rounded">
                 <h3 class="font-semibold">{{ $book->kode_buku }} - {{ $book->judul }}</h3>
                 <p class="text-sm">Penerbit: {{ $book->penerbit ?? '-' }} | Tahun: {{ $book->tahun_terbit ?? '-' }}</p>
-                <p class="text-sm">Jenis: {{ $book->jenis ?? ($book->kategori ?? '-') }} @if($book->kelas) | Kelas: {{ implode(', ', (array)$book->kelas) }} @endif | Stok: {{ $book->stok_tersedia }}</p>
+                @php $dipinjam = ($book->stok_total ?? 0) - ($book->stok_tersedia ?? 0); @endphp
+                <p class="text-sm">Jenis: {{ $book->jenis ?? ($book->kategori ?? '-') }} @if($book->kelas) | Kelas: {{ implode(', ', (array)$book->kelas) }} @endif | Stok: {{ $book->stok_tersedia }} (Dipinjam: {{ $dipinjam }})</p>
                 <div class="mt-2">
                     <a href="{{ route('kiosk.guest-book.create', ['aktivitas' => 'Baca Buku', 'book_id' => $book->id]) }}" class="text-blue-600 mr-2">Baca</a>
                     @if($book->stok_tersedia > 0)

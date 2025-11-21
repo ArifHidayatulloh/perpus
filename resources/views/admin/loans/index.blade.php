@@ -32,7 +32,12 @@
                     <td class="px-4 py-2">{{ $loan->nama_lengkap }}<br><small class="text-gray-500">{{ $loan->nis }}</small></td>
                     <td class="px-4 py-2">{{ optional($loan->book)->judul }}</td>
                     <td class="px-4 py-2">{{ $loan->tanggal_pinjam }}</td>
-                    <td class="px-4 py-2">{{ $loan->tanggal_kembali }}</td>
+                        <td class="px-4 py-2">
+                            {{ $loan->tanggal_kembali }}
+                            @if($loan->status === 'Dipinjam' && \Carbon\Carbon::parse($loan->tanggal_kembali)->isPast())
+                                <div class="inline-block ml-2 px-2 py-1 bg-red-100 text-red-700 rounded text-xs">Terlambat Mengembalikan</div>
+                            @endif
+                        </td>
                     <td class="px-4 py-2">
                         <a href="{{ route('admin.loans.show', $loan->id) }}" class="bg-blue-600 text-white px-3 py-1 rounded">Lihat</a>
                     </td>
